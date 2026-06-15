@@ -28,7 +28,7 @@ class _GameCalibrationScreenState extends State<GameCalibrationScreen> {
   @override
   void initState() {
     super.initState();
-    _service = GameCalibrationService()
+    _service = GameCalibrationService(requiredStableSeconds: 5)
       ..addListener(_handleCalibrationUpdate);
     unawaited(_service.initialize());
   }
@@ -67,32 +67,37 @@ class _GameCalibrationScreenState extends State<GameCalibrationScreen> {
       animation: _service,
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: const Color(0xFF0D0D1A),
-          body: SafeArea(
+          backgroundColor: const Color(0xFF080B14),
+  //          
+            body: SafeArea(
+    top: false, 
+    child: Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Header(
-                  title: '${widget.gameTitle} Calibration',
-                  onBack: () => Navigator.of(context).pop(),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-                    child: Column(
-                      children: [
-                        CalibrationCameraPanel(service: _service),
-                        const SizedBox(height: 14),
-                        CalibrationCountdownPanel(service: _service),
-                        const SizedBox(height: 14),
-                        CalibrationWarningPanel(message: _service.message),
-                        const SizedBox(height: 14),
-                        CalibrationStatusPanel(rules: _service.rules),
+                        SafeArea(child: CalibrationCameraPanel(service: _service)),
+                        const SizedBox(height: 12),
+                        CalibrationStatusBar(service: _service),
+                        const SizedBox(height: 12),
+                        CalibrationMetricsRow(service: _service),
+                        const SizedBox(height: 20),
+                        
+                        CalibrationChecklist(rules: _service.rules),
+                        const SizedBox(height: 22),
+                        const CalibrationHintText(),
                       ],
                     ),
                   ),
                 ),
+                
               ],
+              
             ),
+            
           ),
         );
       },
@@ -100,35 +105,3 @@ class _GameCalibrationScreenState extends State<GameCalibrationScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
-  final String title;
-  final VoidCallback onBack;
-
-  const _Header({required this.title, required this.onBack});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 16, 6),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: onBack,
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const Icon(Icons.health_and_safety, color: Color(0xFFFF9800)),
-        ],
-      ),
-    );
-  }
-}

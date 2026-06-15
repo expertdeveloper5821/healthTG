@@ -8,7 +8,7 @@ import 'package:demo_p/features/game/calibration/game_types.dart';
 import 'package:demo_p/features/game/hold_tap_game/view/hold_tap_game_screen.dart';
 import 'package:demo_p/features/game/squat_game/ui/screens/game_screen.dart';
 import 'package:demo_p/features/game/traffic_jam/view/rusht_screen.dart';
-import 'package:demo_p/features/game/view/memory_game_screen.dart';
+import 'package:demo_p/features/game/memory_game.dart/memory_game_screen.dart';
 import 'package:demo_p/features/game/puzzle/screens/puzzle_game_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,13 +102,9 @@ class GameScreen extends ConsumerWidget {
       backgroundColor: const Color(0xFF0D0D1A),
       floatingActionButton: const CastFab(),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF16162A),
-        elevation: 0,
-        centerTitle: true,
-        title: const Text(
-          "Mini Games",
-          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-        ),
+      
+       
+       
         actions: [
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.white),

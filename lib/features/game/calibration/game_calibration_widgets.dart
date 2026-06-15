@@ -4,6 +4,8 @@ import 'package:camera/camera.dart';
 import 'package:demo_p/features/game/calibration/game_calibration_service.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+// ── Camera panel with corner brackets ────────────────────────────────────────
 
 class CalibrationCameraPanel extends StatefulWidget {
   final GameCalibrationService service;
@@ -17,7 +19,6 @@ class CalibrationCameraPanel extends StatefulWidget {
 
 class _CalibrationCameraPanelState extends State<CalibrationCameraPanel>
     with SingleTickerProviderStateMixin {
-
   late final AnimationController _poseAnim;
 
   List<GamePosePoint> _fromPoints = const [];
@@ -51,7 +52,8 @@ class _CalibrationCameraPanelState extends State<CalibrationCameraPanel>
 
     setState(() {
       _fromPoints = _lerpedPoints(_poseAnim.value);
-      _fromColor = Color.lerp(_fromColor, _toColor, _poseAnim.value) ?? _toColor;
+      _fromColor =
+          Color.lerp(_fromColor, _toColor, _poseAnim.value) ?? _toColor;
       _toPoints = newPoints;
       _toColor = newColor;
       _imageSize = newSize;
@@ -66,7 +68,6 @@ class _CalibrationCameraPanelState extends State<CalibrationCameraPanel>
     final fromMap = <PoseLandmarkType, Offset>{
       for (final p in _fromPoints) p.type: p.position,
     };
-
 
     return _toPoints.map((target) {
       final from = fromMap[target.type] ?? target.position;
@@ -83,18 +84,14 @@ class _CalibrationCameraPanelState extends State<CalibrationCameraPanel>
     final isReady = widget.service.isInitialized && controller != null;
 
     return AspectRatio(
-      aspectRatio: 3 / 4,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
+      aspectRatio: 410/261,
+      child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF151527),
+          color: const Color(0xFF080B14),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: widget.service.allRulesValid
-                ? const Color(0xFF45D483)
-                : const Color(0xFFFF9800),
-            width: 1.5,
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 1,
           ),
         ),
         child: ClipRRect(
@@ -114,7 +111,7 @@ class _CalibrationCameraPanelState extends State<CalibrationCameraPanel>
               else
                 const _CameraPlaceholder(),
 
-    
+              // Pose skeleton overlay
               AnimatedBuilder(
                 animation: _poseAnim,
                 builder: (context, _) {
@@ -132,35 +129,41 @@ class _CalibrationCameraPanelState extends State<CalibrationCameraPanel>
                 },
               ),
 
-
+              // Edge gradient for depth
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Color(0x55000000),
+                      Color(0x44000000),
                       Colors.transparent,
-                      Color(0x88000000),
+                      Color(0x66000000),
                     ],
                   ),
                 ),
               ),
 
-              Positioned(
+              // Corner scan brackets
+              const Positioned(
+                top: 14,
                 left: 14,
-                right: 14,
-                bottom: 54,
-                child: DistancePill(state: widget.service.distanceState),
+                child: _CornerBracket(type: _CornerType.topLeft),
               ),
-              Positioned(
-                left: 14,
+              const Positioned(
+                top: 14,
                 right: 14,
+                child: _CornerBracket(type: _CornerType.topRight),
+              ),
+              const Positioned(
                 bottom: 14,
-                child: SkeletonStatusPill(
-                  text: widget.service.skeletonStatus,
-                  color: widget.service.skeletonColor,
-                ),
+                left: 14,
+                child: _CornerBracket(type: _CornerType.bottomLeft),
+              ),
+              const Positioned(
+                bottom: 14,
+                right: 14,
+                child: _CornerBracket(type: _CornerType.bottomRight),
               ),
             ],
           ),
@@ -170,224 +173,699 @@ class _CalibrationCameraPanelState extends State<CalibrationCameraPanel>
   }
 }
 
-class CalibrationCountdownPanel extends StatelessWidget {
-  final GameCalibrationService service;
+// ── Corner scan brackets ──────────────────────────────────────────────────────
 
-  const CalibrationCountdownPanel({super.key, required this.service});
+enum _CornerType { topLeft, topRight, bottomLeft, bottomRight }
+class _CornerBracket extends StatelessWidget {
+  final _CornerType type;
+
+  const _CornerBracket({
+    super.key,
+    required this.type,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final seconds = service.countdownRemaining.ceil();
+    return SizedBox(
+      width: 21,
+      height: 23,
+      child: CustomPaint(
+        painter: _BracketPainter(type: type),
+      ),
+    );
+  }
+}
 
+class _BracketPainter extends CustomPainter {
+  final _CornerType type;
+
+  const _BracketPainter({
+    required this.type,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF0094DA)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    const radius = 10.0;
+
+    final path = Path();
+
+    switch (type) {
+      case _CornerType.topLeft:
+        path.moveTo(0, size.height);
+        path.lineTo(0, radius);
+        path.quadraticBezierTo(
+          0,
+          0,
+          radius,
+          0,
+        );
+        path.lineTo(size.width, 0);
+        break;
+
+      case _CornerType.topRight:
+        path.moveTo(0, 0);
+        path.lineTo(size.width - radius, 0);
+        path.quadraticBezierTo(
+          size.width,
+          0,
+          size.width,
+          radius,
+        );
+        path.lineTo(size.width, size.height);
+        break;
+
+      case _CornerType.bottomLeft:
+        path.moveTo(0, 0);
+        path.lineTo(0, size.height - radius);
+        path.quadraticBezierTo(
+          0,
+          size.height,
+          radius,
+          size.height,
+        );
+        path.lineTo(size.width, size.height);
+        break;
+
+      case _CornerType.bottomRight:
+        path.moveTo(0, size.height);
+        path.lineTo(size.width - radius, size.height);
+        path.quadraticBezierTo(
+          size.width,
+          size.height,
+          size.width,
+          size.height - radius,
+        );
+        path.lineTo(size.width, 0);
+        break;
+    }
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BracketPainter oldDelegate) {
+    return oldDelegate.type != type;
+  }
+}
+
+class CalibrationStatusBar extends StatelessWidget {
+  final GameCalibrationService service;
+
+  const CalibrationStatusBar({
+    super.key,
+    required this.service,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isOk = service.allRulesValid;
+    final countdown = service.countdownRemaining.ceil().clamp(0, 5);
+    final Color statusColor =
+        isOk ? const Color(0xFF64BD45) : const Color(0xFFE36A00);
+
+    return SizedBox(
+      width: double.infinity,
+      height: 62,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(painter: TopBorderPainter(color: statusColor)),
+          ),
+
+          Container(
+            width: double.infinity,
+            height: 62,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1C1F24),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                // Status icon
+              Image.asset(
+  isOk
+      ? 'assets/Images/png/perfect_align.png'
+      : 'assets/Images/png/not_aligned.png',
+  width: 26,
+  height: 27,
+  fit: BoxFit.contain,
+),
+
+                const SizedBox(width: 20),
+
+                // Message text
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isOk ? 'Perfect! Starting in...' : 'Position not aligned.',
+                        style: TextStyle(
+                          color: statusColor,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Mulish',
+                        ),
+                      ),
+                      Text(
+                        isOk
+                            ? 'Hold your position.'
+                            : 'Align your body with the outline on screen',
+                        style: const TextStyle(
+                          color: Color(0xFFB5B8BE),
+                          fontSize: 11.1,
+                          fontWeight: FontWeight.w500,
+                          fontFamily: 'Mulish',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Countdown timer box — always in layout to prevent shifts
+                AnimatedOpacity(
+                  opacity: isOk ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 150),
+                  child: Container(
+                    width: 30,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: const Color(0xFF64BD45),
+                        width: 1,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      '$countdown',
+                      style: const TextStyle(
+                        color: Color(0xFF64BD45),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Mulish',
+                        height: 1.0,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+class TopBorderPainter extends CustomPainter {
+  final Color color;
+
+  TopBorderPainter({
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const double radius = 10;
+
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final path = Path();
+
+    // Left curved corner
+    path.moveTo(0, radius);
+    path.quadraticBezierTo(
+      0,
+      0,
+      radius,
+      0,
+    );
+
+    // Top line
+    path.lineTo(size.width - radius, 0);
+
+    // Right curved corner
+    path.quadraticBezierTo(
+      size.width,
+      0,
+      size.width,
+      radius,
+    );
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) {
+    return true;
+  }
+}
+// ── Metrics row ───────────────────────────────────────────────────────────────
+
+class CalibrationMetricsRow extends StatelessWidget {
+  final GameCalibrationService service;
+
+  const CalibrationMetricsRow({super.key, required this.service});
+
+  double _computeAngle() {
+    final pts = service.posePoints;
+    GamePosePoint? ls;
+    GamePosePoint? rs;
+    for (final p in pts) {
+      if (p.type == PoseLandmarkType.leftShoulder) ls = p;
+      if (p.type == PoseLandmarkType.rightShoulder) rs = p;
+    }
+    if (ls == null || rs == null) return 0.0;
+    final dx = (rs.position.dx - ls.position.dx).abs();
+    final dy = (rs.position.dy - ls.position.dy).abs();
+    if (dx < 0.001) return 90.0;
+    return atan2(dy, dx) * 180 / pi;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final angle = _computeAngle();
+    final hasBody = service.posePoints.isNotEmpty;
+    final angleStr = hasBody ? '${angle.round()}°' : '--';
+
+    final postureStr = switch (service.skeletonQuality) {
+      GameSkeletonQuality.perfect => 'Good',
+      GameSkeletonQuality.almost => 'Good',
+      GameSkeletonQuality.adjust => 'Adjust',
+    };
+
+    final distanceStr = switch (service.distanceState) {
+      GameDistanceState.perfect => 'Perfect',
+      GameDistanceState.tooClose => 'Close',
+      GameDistanceState.tooFar => 'Far',
+      GameDistanceState.unknown => '--',
+    };
+
+    return IntrinsicHeight(
+      child:Row(
+      children: [
+        Expanded(
+    child: Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E1120),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+        ),
+      ),
+      child: _MetricItem(
+        imagepath: 'assets/Images/png/angle_detect.png',
+        value: angleStr,
+        label: 'Angle',
+      ),
+    ),
+        ),
+    
+        const SizedBox(width: 12), // gap
+    
+        Expanded(
+    child: Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E1120),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+        ),
+      ),
+      child: _MetricItem(
+        imagepath: 'assets/Images/png/posture_detect.png',
+        value: postureStr,
+        label: 'Posture',
+      ),
+    ),
+        ),
+    
+        const SizedBox(width: 12), // gap
+    
+        Expanded(
+    child: Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E1120),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+        ),
+      ),
+      child: _MetricItem(
+        imagepath: 'assets/Images/png/distance_detect.png',
+        value: distanceStr,
+        label: 'Distance',
+      ),
+    ),
+        ),
+      ],
+    )
+    );
+  }
+}
+
+class _MetricItem extends StatelessWidget {
+  final String imagepath;
+  final String value;
+  final String label;
+
+  const _MetricItem({
+    required this.imagepath,
+    required this.value,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+         children: [
+            Image.asset(
+              imagepath,
+              width: 24,
+              height: 24,
+            ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white38,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+class CalibrationChecklist extends StatelessWidget {
+  final List<GameCalibrationRule> rules;
+
+  const CalibrationChecklist({super.key, required this.rules});
+
+  static const _labels = [
+    'Face detected',
+    'Distance OK',
+    'Angle aligned',
+    'Posture good',
+  ];
+
+static const _icons = [
+  'assets/Images/png/face_detect.png',
+  'assets/Images/png/distance_detect.png',
+  'assets/Images/png/angle_detect.png',
+  'assets/Images/png/posture_detect.png',
+];
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: _panelDecoration(),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color:Colors.white.withValues(alpha: 0.02),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.05),
+          width: 1,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(
-                service.allRulesValid ? Icons.timer : Icons.pause_circle,
-                color: service.allRulesValid
-                    ? const Color(0xFF45D483)
-                    : const Color(0xFFFFC857),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                service.allRulesValid ? 'Hold position...' : 'Countdown reset',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '${seconds}s',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              minHeight: 10,
-              value: service.progress,
-              backgroundColor: Colors.white.withValues(alpha: 0.08),
-              valueColor: const AlwaysStoppedAnimation(Color(0xFFFF9800)),
+          const Text(
+            'Calibration Checklist',
+            style: TextStyle(
+              fontFamily: 'Mulish',
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+              letterSpacing: 0.08,
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
 
-class CalibrationWarningPanel extends StatelessWidget {
-  final String message;
+          const SizedBox(height: 14),
 
-  const CalibrationWarningPanel({super.key, required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFF9800).withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFFFF9800).withValues(alpha: 0.4),
-        ),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline, color: Color(0xFFFFC857)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                height: 1.25,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-
-class CalibrationStatusPanel extends StatelessWidget {
-  final List<GameCalibrationRule> rules;
-
-  const CalibrationStatusPanel({super.key, required this.rules});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: _panelDecoration(),
-      child: Column(
-        children: [
           for (int i = 0; i < rules.length; i++) ...[
-            _RuleRow(rule: rules[i]),
-            if (i < rules.length - 1) const SizedBox(height: 10),
+            _ChecklistItem(
+  imagePath: _icons[i],
+  label: i < _labels.length
+      ? _labels[i]
+      : rules[i].validText,
+  isChecked: rules[i].isValid,
+),
+
+            if (i < rules.length - 1)
+              const SizedBox(height: 14),
           ],
         ],
       ),
     );
   }
 }
+class _ChecklistItem extends StatelessWidget {
+ 
+  final String label;
+  final bool isChecked;
 
-class GameplayWarningToast extends StatelessWidget {
-  final String message;
-  final bool visible;
+ final String imagePath;
 
-  const GameplayWarningToast({
-    super.key,
-    required this.message,
-    required this.visible,
-  });
+const _ChecklistItem({
+  required this.imagePath,
+  required this.label,
+  required this.isChecked,
+});
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
-      top: MediaQuery.of(context).padding.top + 14,
-      left: 16,
-      right: 16,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
-        transitionBuilder: (child, animation) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
-          );
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, -0.18),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
+    const checkColor = Color(0xFF64BD45);
+
+
+   return  Padding(
+  padding: EdgeInsets.zero,
+      child: Row(
+        children: [
+        Container(
+  width: 18,
+  height: 18,
+  decoration: BoxDecoration(
+    borderRadius: BorderRadius.circular(3),
+    border: Border.all(
+      color: const Color(0xFF0094DA),
+      width: 1,
+    ),
+  ),
+  child: Padding(
+    padding: const EdgeInsets.all(2),
+    child: Image.asset(
+      imagePath,
+      fit: BoxFit.contain,
+    ),
+  ),
+),
+          const SizedBox(width: 8),
+
+         Expanded(
+  child: Text(
+    label,
+    style: const TextStyle(
+      fontFamily: 'Mulish',
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+      color: Color(0x99FFFFFF),
+      letterSpacing: 0.07,
+      height: 1,
+    ),
+  ),
+),
+
+          // Custom Checkbox
+          Container(
+            width: 19,
+            height: 19,
+            decoration: BoxDecoration(
+              color: isChecked
+                  ? checkColor
+                  : const Color(0xFF313131),
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: isChecked
+                    ? checkColor
+                    : const Color(0x33FFFFFF),
+                width: 1,
+              ),
             ),
-          );
-        },
-        child: visible
-            ? IgnorePointer(
-                key: ValueKey(message),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF17172C).withValues(alpha: 0.92),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: const Color(0xFFFFC857).withValues(alpha: 0.42),
+            child: isChecked
+                ? const Center(
+                    child: Icon(
+                      Icons.check,
+                      size: 11,
+                      color: Colors.white,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.32),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFC857)
-                                .withValues(alpha: 0.16),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.warning_amber_rounded,
-                            color: Color(0xFFFFC857),
-                            size: 21,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            message,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              height: 1.25,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              )
-            : const SizedBox.shrink(key: ValueKey('hidden')),
+                  )
+                : null,
+          ),
+        ],
       ),
     );
   }
 }
+
+// ── Bottom hint ───────────────────────────────────────────────────────────────
+
+class CalibrationHintText extends StatelessWidget {
+  const CalibrationHintText({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.info_outline, color: Colors.white30, size: 14),
+        const SizedBox(width: 6),
+         Expanded(
+          child: Text(
+            'Calibration only takes a few seconds and improves gesture accuracy during gameplay.',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.60),
+              fontSize: 11,
+              
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── GameplayWarningToast (used by GameSafetyMonitor) ─────────────────────────
+
+// class GameplayWarningToast extends StatelessWidget {
+//   final String message;
+//   final bool visible;
+
+//   const GameplayWarningToast({
+//     super.key,
+//     required this.message,
+//     required this.visible,
+//   });
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return Positioned(
+//       top: MediaQuery.of(context).padding.top + 14,
+//       left: 16,
+//       right: 16,
+//       child: AnimatedSwitcher(
+//         duration: const Duration(milliseconds: 240),
+//         transitionBuilder: (child, animation) {
+//           final curved = CurvedAnimation(
+//             parent: animation,
+//             curve: Curves.easeOutCubic,
+//             reverseCurve: Curves.easeInCubic,
+//           );
+//           return FadeTransition(
+//             opacity: curved,
+//             child: SlideTransition(
+//               position: Tween<Offset>(
+//                 begin: const Offset(0, -0.18),
+//                 end: Offset.zero,
+//               ).animate(curved),
+//               child: child,
+//             ),
+//           );
+//         },
+//         child: visible
+//             ? IgnorePointer(
+//                 key: ValueKey(message),
+//                 child: DecoratedBox(
+//                   decoration: BoxDecoration(
+//                     color: const Color(0xFF17172C).withValues(alpha: 0.92),
+//                     borderRadius: BorderRadius.circular(18),
+//                     border: Border.all(
+//                       color:
+//                           const Color(0xFFFFC857).withValues(alpha: 0.42),
+//                     ),
+//                     boxShadow: [
+//                       BoxShadow(
+//                         color: Colors.black.withValues(alpha: 0.32),
+//                         blurRadius: 18,
+//                         offset: const Offset(0, 8),
+//                       ),
+//                     ],
+//                   ),
+//                   child: Padding(
+//                     padding: const EdgeInsets.symmetric(
+//                       horizontal: 14,
+//                       vertical: 12,
+//                     ),
+//                     child: Row(
+//                       children: [
+//                         Container(
+//                           width: 34,
+//                           height: 34,
+//                           decoration: BoxDecoration(
+//                             color: const Color(0xFFFFC857)
+//                                 .withValues(alpha: 0.16),
+//                             shape: BoxShape.circle,
+//                           ),
+//                           child: const Icon(
+//                             Icons.warning_amber_rounded,
+//                             color: Color(0xFFFFC857),
+//                             size: 21,
+//                           ),
+//                         ),
+//                         const SizedBox(width: 12),
+//                         Expanded(
+//                           child: Text(
+//                             message,
+//                             style: const TextStyle(
+//                               color: Colors.white,
+//                               fontSize: 14,
+//                               height: 1.25,
+//                               fontWeight: FontWeight.w800,
+//                             ),
+//                           ),
+//                         ),
+//                       ],
+//                     ),
+//                   ),
+//                 ),
+//               )
+//             : const SizedBox.shrink(key: ValueKey('hidden')),
+//       ),
+//     );
+//   }
+// }
+
+
 
 class DistancePill extends StatelessWidget {
   final GameDistanceState state;
@@ -437,6 +915,8 @@ class DistancePill extends StatelessWidget {
   }
 }
 
+// ── SkeletonStatusPill (used externally) ──────────────────────────────────────
+
 class SkeletonStatusPill extends StatelessWidget {
   final String text;
   final Color color;
@@ -481,6 +961,7 @@ class SkeletonStatusPill extends StatelessWidget {
   }
 }
 
+// ── PoseOverlayPainter ────────────────────────────────────────────────────────
 
 class PoseOverlayPainter extends CustomPainter {
   final List<GamePosePoint> points;
@@ -530,7 +1011,6 @@ class PoseOverlayPainter extends CustomPainter {
       ..strokeWidth = 3.2
       ..strokeCap = StrokeCap.round;
 
-    // Draw connections.
     for (final conn in _connections) {
       final from = byType[conn[0]];
       final to = byType[conn[1]];
@@ -539,7 +1019,6 @@ class PoseOverlayPainter extends CustomPainter {
       canvas.drawLine(from, to, linePaint);
     }
 
-    // Draw landmark dots.
     final dotPaint = Paint()..style = PaintingStyle.fill;
     for (final entry in byType.entries) {
       final offset = entry.value;
@@ -552,32 +1031,22 @@ class PoseOverlayPainter extends CustomPainter {
     }
   }
 
- 
   Offset _scale(Offset normalized, Size size) {
     final src = imageSize;
-
     if (src == null || src.width <= 0 || src.height <= 0) {
       return Offset(normalized.dx * size.width, normalized.dy * size.height);
     }
-
-    // After the 90° display rotation, logical image width = raw height,
-    // logical image height = raw width.
     final logicalW = src.height;
     final logicalH = src.width;
-
     final scale = max(size.width / logicalW, size.height / logicalH);
     final fittedW = logicalW * scale;
     final fittedH = logicalH * scale;
-
     final cropX = (fittedW - size.width) / 2;
     final cropY = (fittedH - size.height) / 2;
-
-    // Front camera feed is horizontally mirrored.
     final mirroredX = 1.0 - normalized.dx;
-
     return Offset(
-      mirroredX * fittedW - cropX -50 ,
-      normalized.dy * fittedH - cropY -40,
+      mirroredX * fittedW - cropX - 50,
+      normalized.dy * fittedH - cropY - 40,
     );
   }
 
@@ -589,49 +1058,7 @@ class PoseOverlayPainter extends CustomPainter {
   }
 }
 
-
-class _RuleRow extends StatelessWidget {
-  final GameCalibrationRule rule;
-
-  const _RuleRow({required this.rule});
-
-  @override
-  Widget build(BuildContext context) {
-    final color =
-        rule.isValid ? const Color(0xFF45D483) : const Color(0xFFFF5C7A);
-
-    return Row(
-      children: [
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.16),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            rule.isValid ? Icons.check : Icons.close,
-            color: color,
-            size: 18,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            rule.isValid ? rule.validText : rule.invalidText,
-            style: TextStyle(
-              color: rule.isValid ? Colors.white : Colors.white70,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              height: 1.2,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
+// ── Camera placeholder ────────────────────────────────────────────────────────
 
 class _CameraPlaceholder extends StatelessWidget {
   const _CameraPlaceholder();
@@ -639,27 +1066,19 @@ class _CameraPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFF151527),
+      color: const Color(0xFF080B14),
       alignment: Alignment.center,
       child: const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircularProgressIndicator(color: Color(0xFFFF9800)),
+          CircularProgressIndicator(color: Color(0xFF00D4C8)),
           SizedBox(height: 12),
           Text(
             'Starting camera...',
-            style: TextStyle(color: Colors.white70, fontSize: 14),
+            style: TextStyle(color: Colors.white54, fontSize: 14),
           ),
         ],
       ),
     );
   }
-}
-
-BoxDecoration _panelDecoration() {
-  return BoxDecoration(
-    color: const Color(0xFF17172C),
-    borderRadius: BorderRadius.circular(18),
-    border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-  );
 }
