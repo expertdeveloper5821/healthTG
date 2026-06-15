@@ -92,7 +92,7 @@ class _SmoothState {
 class GameCalibrationService extends ChangeNotifier {
   GameCalibrationService({
     this.requireStableCountdown = true,
-    this.requiredStableSeconds = 5,
+    this.requiredStableSeconds = 5000000000,
     this.monitorMode = false,
   });
 
@@ -690,37 +690,37 @@ void _updateSkeletonQuality() {
   void _updateMessage() {
     if (activeIssue == GameSafetyIssue.cameraUnavailable) return;
 
-    if (!fullBodyVisible) {
-      activeIssue = GameSafetyIssue.fullBodyLost;
-      message = monitorMode
-          ? 'Full body not detected'
-          : 'Please ensure your full body is visible.';
-    } else if (!properDistance) {
-      if (distanceState == GameDistanceState.tooFar) {
-        activeIssue = GameSafetyIssue.tooFar;
-        message = monitorMode
-            ? 'Please move slightly closer'
-            : 'Please come slightly closer.';
-      } else {
-        activeIssue = GameSafetyIssue.tooClose;
-        message = monitorMode
-            ? 'Please move slightly back'
-            : 'Please keep about 95 cm from the phone.';
-      }
-    } else if (!phoneStable) {
-      activeIssue = GameSafetyIssue.phoneMoved;
-      message = monitorMode
-          ? 'Phone movement detected'
-          : 'Please place your phone on a stable surface.';
-    } else if (!humanStable) {
-      activeIssue = GameSafetyIssue.bodyMoving;
-      message = monitorMode
-          ? 'Please stand steady while playing.'
-          : 'Please stand still during calibration.';
-    } else {
-      activeIssue = GameSafetyIssue.none;
-      message = requireStableCountdown ? 'Hold position...' : 'Monitoring active';
-    }
+    // if (!fullBodyVisible) {
+    //   activeIssue = GameSafetyIssue.fullBodyLost;
+    //   message = monitorMode
+    //       ? 'Full body not detected'
+    //       : 'Please ensure your full body is visible.';
+    // } else if (!properDistance) {
+    //   if (distanceState == GameDistanceState.tooFar) {
+    //     activeIssue = GameSafetyIssue.tooFar;
+    //     message = monitorMode
+    //         ? 'Please move slightly closer'
+    //         : 'Please come slightly closer.';
+    //   } else {
+    //     activeIssue = GameSafetyIssue.tooClose;
+    //     message = monitorMode
+    //         ? 'Please move slightly back'
+    //         : 'Please keep about 95 cm from the phone.';
+    //   }
+    // } else if (!phoneStable) {
+    //   activeIssue = GameSafetyIssue.phoneMoved;
+    //   message = monitorMode
+    //       ? 'Phone movement detected'
+    //       : 'Please place your phone on a stable surface.';
+    // } else if (!humanStable) {
+    //   activeIssue = GameSafetyIssue.bodyMoving;
+    //   message = monitorMode
+    //       ? 'Please stand steady while playing.'
+    //       : 'Please stand still during calibration.';
+    // } else {
+    //   activeIssue = GameSafetyIssue.none;
+    //   message = requireStableCountdown ? 'Hold position...' : 'Monitoring active';
+    // }
   }
 
 

@@ -40,40 +40,39 @@ class _CameraPreviewBoxState extends State<CameraPreviewBox> {
       return _placeholder();
     }
 
-    final trackingMessage = widget.cameraServices.trackingMessage;
+    // final trackingMessage = widget.cameraServices.trackingMessage;
     final safetyMonitor = widget.cameraServices.safetyMonitor;
 
-    return Container(
-      width: double.infinity,
-      height: 220,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF6C63FF), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF6C63FF).withValues(alpha: 0.2),
-            blurRadius: 12,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Raw camera feed
-            CameraPreview(controller),
+   return Container(
+  width: 319,
+  height: 142,
+  decoration: BoxDecoration(
+    color: const Color(0x4DFFFFFF), // #FFFFFF4D
+    borderRadius: BorderRadius.circular(28),
+    border: Border.all(
+      color: const Color(0x330094DA), // #0094DA33
+      width: 1,
+    ),
+  ),
+     child: ClipRRect(
+    borderRadius: BorderRadius.circular(28),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        /// Camera Feed
+        CameraPreview(controller),
 
-            CustomPaint(
-              painter: _LandmarkPainter(
-                hands: widget.cameraServices.hands,
-                previewSize: controller.value.previewSize,
-                lensDirection: controller.description.lensDirection,
-                sensorOrientation: controller.description.sensorOrientation,
-                useCameraTransform: Platform.isAndroid,
-              ),
-            ),
+        /// Hand Landmarks
+        CustomPaint(
+          painter: _LandmarkPainter(
+            hands: widget.cameraServices.hands,
+            previewSize: controller.value.previewSize,
+            lensDirection: controller.description.lensDirection,
+            sensorOrientation:
+                controller.description.sensorOrientation,
+            useCameraTransform: Platform.isAndroid,
+          ),
+        ),
             // if (safetyMonitor != null && safetyMonitor.posePoints.isNotEmpty)
             //   CustomPaint(
             //     painter: PoseOverlayPainter(
@@ -83,39 +82,39 @@ class _CameraPreviewBoxState extends State<CameraPreviewBox> {
             //   ),
 
             // Label overlay
-            Positioned(
-              top: 8,
-              left: 12,
-              right: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.black54,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  trackingMessage ??
-                      '${widget.cameraServices.hands.length} hand(s) detected',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-            if (safetyMonitor != null && safetyMonitor.posePoints.isNotEmpty)
-              Positioned(
-                left: 12,
-                right: 12,
-                bottom: 8,
-                child: SkeletonStatusPill(
-                  text: safetyMonitor.skeletonStatus,
-                  color: safetyMonitor.skeletonColor,
-                ),
-              ),
+            // Positioned(
+            //   top: 8,
+            //   left: 12,
+            //   right: 12,
+            //   child: Container(
+            //     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            //     decoration: BoxDecoration(
+            //       color: Colors.black54,
+            //       borderRadius: BorderRadius.circular(8),
+            //     ),
+            //     child: Text(
+            //       trackingMessage ??
+            //           '${widget.cameraServices.hands.length} hand(s) detected',
+            //       style: const TextStyle(
+            //         color: Colors.white70,
+            //         fontSize: 11,
+            //         fontWeight: FontWeight.w500,
+            //       ),
+            //       maxLines: 2,
+            //       overflow: TextOverflow.ellipsis,
+            //     ),
+            //   ),
+            // ),
+            // if (safetyMonitor != null && safetyMonitor.posePoints.isNotEmpty)
+            //   Positioned(
+            //     left: 12,
+            //     right: 12,
+            //     bottom: 8,
+            //     child: SkeletonStatusPill(
+            //       text: safetyMonitor.skeletonStatus,
+            //       color: safetyMonitor.skeletonColor,
+            //     ),
+            //   ),
           ],
         ),
       ),

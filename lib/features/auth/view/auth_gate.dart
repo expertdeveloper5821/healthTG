@@ -4,6 +4,8 @@ import 'package:demo_p/features/auth/view/session_displaced_dialog.dart';
 import 'package:demo_p/features/game/view/game_screen.dart';
 import 'package:demo_p/features/video_call/view/therapist_mobile_home_screen.dart';
 import 'package:demo_p/features/video_call/view/video_call_wrapper.dart';
+import 'package:demo_p/features/widgets/custom_bottom_nav.dart';
+import 'package:demo_p/features/widgets/onboarding_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -47,9 +49,10 @@ class _AuthGateState extends ConsumerState<AuthGate> {
         return const TherapistMobileHomeScreen();
       }
 
-      return const VideoCallWrapper(child: GameScreen());
+      return const VideoCallWrapper(child: CustomBottomNav());
     }
 
-    return const LoginPage();
+    // return const LoginPage();
+     return const HealthcareIntroScreen();
   }
 }

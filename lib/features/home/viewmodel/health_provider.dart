@@ -1,36 +1,34 @@
-import 'package:demo_p/health_services.dart';
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:demo_p/features/home/services/health_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-
+/// Provider for all fetched health data.
+/// Exposed as Map<String, dynamic> with the keys documented in [HealthService.fetchAllData].
 final healthProvider =
-    StateNotifierProvider<HealthNotifier, Map<String, dynamic>>((ref) {
-  return HealthNotifier();
-});
+    NotifierProvider<HealthNotifier, Map<String, dynamic>>(HealthNotifier.new);
 
-class HealthNotifier extends StateNotifier<Map<String, dynamic>> {
+class HealthNotifier extends Notifier<Map<String, dynamic>> {
   final HealthService _service = HealthService();
+  bool _isLoading = false;
 
-  HealthNotifier() : super({});
+  @override
+  Map<String, dynamic> build() => const {};
 
-  bool isLoading = false;
-
+  /// Fetches all health data from Health Connect / Google Fit.
+  /// Guarded against concurrent calls; safe to call from lifecycle hooks.
   Future<void> fetchHealthData() async {
-    if (isLoading) return;
-    isLoading = true;
-
+    if (_isLoading) return;
+    _isLoading = true;
     try {
-      bool available = await _service.isAvailable();
+      final available = await _service.isAvailable();
       if (!available) return;
 
       await _service.requestPermissions();
-
       final data = await _service.fetchAllData();
-
-      state = data; 
+      state = data;
     } catch (e) {
-      print("Provider error: $e");
+      // Keep the previous state; the UI shows zeros/dashes for missing data.
+    } finally {
+      _isLoading = false;
     }
-
-    isLoading = false;
   }
 }
