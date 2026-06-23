@@ -1,3 +1,4 @@
+import 'package:demo_p/features/api_games/widgets/api_games_section.dart';
 import 'package:demo_p/features/home/viewmodel/health_provider.dart';
 import 'package:demo_p/features/home/widgets/home_header.dart';
 import 'package:demo_p/features/home/widgets/modules_grid.dart';
@@ -103,6 +104,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
                     /// MODULES GRID
                     HomeModulesGrid(),
+
+                    const SizedBox(height: 30),
+
+                    /// API GAMES SECTION
+                    const ApiGamesSection(),
 
                     const SizedBox(height: 30),
                     const UpcomingSchedulesSection(),

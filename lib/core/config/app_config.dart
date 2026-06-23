@@ -40,4 +40,11 @@ class AppConfig {
     final apiRole = role == 'therapist' ? 'therapist' : 'patient';
     return Uri.parse('$baseUrl/$apiRole/getFeatureFlag/$userId/$role');
   }
+
+  // Games API endpoints — role-specific
+  static Uri get patientGamesUri => Uri.parse('$baseUrl/patient/games');
+  static Uri get therapistGamesUri => Uri.parse('$baseUrl/therapist/games');
+
+  static Uri gamesUri(String role) =>
+      role == 'therapist' ? therapistGamesUri : patientGamesUri;
 }

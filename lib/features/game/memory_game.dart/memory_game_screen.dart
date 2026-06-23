@@ -65,7 +65,6 @@ class _MemoryGameScreenState extends State<MemoryGameScreen> {
     _cameraServices.safetyMonitor = widget.safetyMonitor;
     await _cameraServices.initialize();
 
-    // Widget may have been disposed while the camera was initializing.
     if (!mounted) return;
 
     _cameraServices.onPinch = _handlePinch;

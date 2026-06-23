@@ -1,5 +1,3 @@
-import 'package:demo_p/features/widgets/permission_screen.dart';
-import 'package:demo_p/features/widgets/onboarding_screen.dart';
 import 'package:demo_p/features/auth/provider/auth_provider.dart';
 import 'package:demo_p/features/auth/view/auth_gate.dart';
 import 'package:demo_p/features/widgets/global_doctor_overlay.dart';

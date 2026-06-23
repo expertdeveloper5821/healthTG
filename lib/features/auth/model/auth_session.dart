@@ -117,6 +117,16 @@ class AuthSession {
     return role == 'therapist' || requiresConfirmation;
   }
 
+  /// Games already assigned to this patient/therapist, returned by the login
+  /// and getUserData endpoints as the `validGames` field.
+  /// These are pre-filtered to only include games that belong to this user,
+  /// so they should always be preferred over a separate `/games` API call.
+  List<Map<String, dynamic>> get validGames {
+    final raw = rawResponse['validGames'];
+    if (raw is! List) return const [];
+    return raw.whereType<Map<String, dynamic>>().toList();
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'username': username,

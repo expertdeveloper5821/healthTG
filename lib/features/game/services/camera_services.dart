@@ -351,7 +351,9 @@ class CameraServices {
       return [
         _AssignedHandCandidate(
           candidate: candidate,
-          isLeft: candidate.centerX < 0.5,
+          // In mirrored display space the user's LEFT hand has a higher raw X
+          // (appears on the right side of the unmirrored sensor image).
+          isLeft: candidate.centerX > 0.5,
         ),
       ];
     }
@@ -382,11 +384,13 @@ class CameraServices {
       }
     }
 
+    // Sort ascending by raw X. In mirrored display space, the hand with the
+    // highest raw X appears on the LEFT of the screen → it is the left hand.
     final ordered = [first, second]
       ..sort((a, b) => a.centerX.compareTo(b.centerX));
     return [
-      _AssignedHandCandidate(candidate: ordered.first, isLeft: true),
-      _AssignedHandCandidate(candidate: ordered.last, isLeft: false),
+      _AssignedHandCandidate(candidate: ordered.first, isLeft: false),
+      _AssignedHandCandidate(candidate: ordered.last, isLeft: true),
     ];
   }
 
@@ -874,7 +878,10 @@ class CameraServices {
   }
 
   double _displayX(double imageX) {
-    return imageX.clamp(0.0, 1.0).toDouble();
+    // The front camera preview is shown mirrored (selfie view). HandLandmarker
+    // returns coordinates in unmirrored sensor space, so X must be flipped to
+    // match the display: raw X=0.0 (image left) → display X=1.0 (screen right).
+    return (1.0 - imageX).clamp(0.0, 1.0).toDouble();
   }
 
   double _expandControlRange(double value) {
