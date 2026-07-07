@@ -443,6 +443,21 @@ class VideoCallNotifier extends Notifier<VideoCallState> {
     state = state.copyWith(isCameraOff: off);
   }
 
+  /// Releases the camera hardware (without ending the call) so an external
+  /// consumer — e.g. a WebView-embedded game's own camera capture — can use
+  /// it. No-op when there's no active call, since there's nothing to free.
+  Future<void> pauseCameraForExternalUse() async {
+    if (state.status != CallStatus.inCall) return;
+    await _callService?.pauseCameraForExternalUse();
+  }
+
+  /// Restores the camera as the call's outgoing video track after an
+  /// external consumer (see pauseCameraForExternalUse) is done with it.
+  Future<void> resumeCameraAfterExternalUse() async {
+    if (state.status != CallStatus.inCall) return;
+    await _callService?.resumeCameraAfterExternalUse();
+  }
+
   void toggleSpeaker() {
     final speakerOn = !state.isSpeakerOn;
     _setSpeakerphone(speakerOn);

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:demo_p/features/home/provider/home_camera_provider.dart';
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key});
 String _getGreeting() {
@@ -76,55 +78,12 @@ String _getGreeting() {
     );
   }
 }
-class _ProfileCard extends StatefulWidget {
+class _ProfileCard extends ConsumerWidget {
   const _ProfileCard();
 
   @override
-  State<_ProfileCard> createState() => _ProfileCardState();
-}
-
-class _ProfileCardState extends State<_ProfileCard> {
-  CameraController? _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _initializeCamera();
-  }
-
-  Future<void> _initializeCamera() async {
-    try {
-      final cameras = await availableCameras();
-
-      final frontCamera = cameras.firstWhere(
-        (camera) => camera.lensDirection == CameraLensDirection.front,
-        orElse: () => cameras.first,
-      );
-
-      _controller = CameraController(
-        frontCamera,
-        ResolutionPreset.low,
-        enableAudio: false,
-      );
-
-      await _controller!.initialize();
-
-      if (mounted) {
-        setState(() {});
-      }
-    } catch (e) {
-      debugPrint("Camera Error: $e");
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = ref.watch(homeCameraProvider);
     return Container(
       width: 170,
       height: 61,
@@ -148,9 +107,9 @@ class _ProfileCardState extends State<_ProfileCard> {
               color: Colors.white.withOpacity(.25),
             ),
             child: ClipOval(
-              child: _controller != null &&
-                      _controller!.value.isInitialized
-                  ? CameraPreview(_controller!)
+              child: controller != null &&
+                      controller.value.isInitialized
+                  ? CameraPreview(controller)
                   : const Center(
                       child: SizedBox(
                         width: 12,
