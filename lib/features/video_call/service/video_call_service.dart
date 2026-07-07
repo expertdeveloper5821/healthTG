@@ -15,6 +15,7 @@ class VideoCallService {
   MediaStream? _screenShareStream;
   Timer? _disconnectTimer;
   bool _screenShareSwitching = false;
+  bool _cameraPausedExternally = false;
 
   // Set by the caller so ICE candidates carry the right connectionId
   String mediaConnId = '';
@@ -174,6 +175,58 @@ class VideoCallService {
     localStream?.getVideoTracks().forEach((t) => t.enabled = !disabled);
   }
 
+  // ── Camera hand-off (e.g. to a WebView game's own camera capture) ──────────
+  //
+  // toggleCamera() above only sets `track.enabled = false`, which blanks
+  // outgoing frames but does NOT release the underlying Android camera
+  // device — the hardware stays held by this call. Android only allows one
+  // consumer to hold the camera at a time, so a WebView-embedded game (e.g.
+  // KP's PoseNet hand-tracking) opening the camera via its own getUserMedia
+  // call fails with ERROR_CAMERA_IN_USE while a call is active in the
+  // background. These two methods actually stop/reacquire the local video
+  // track (mirroring the existing startScreenShare/stopScreenShare
+  // track-replacement pattern) so an external consumer can use the camera
+  // exclusively without tearing down or renegotiating the call itself.
+
+  Future<void> pauseCameraForExternalUse() async {
+    if (_mediaPc == null || localStream == null) return;
+    if (_cameraPausedExternally) return;
+    final track = _currentCameraVideoTrack();
+    if (track == null) return;
+    track.stop();
+    _cameraPausedExternally = true;
+    debugPrint('[WebRTC] camera paused for external capture');
+  }
+
+  Future<void> resumeCameraAfterExternalUse() async {
+    if (!_cameraPausedExternally) return;
+    if (_mediaPc == null || localStream == null) {
+      _cameraPausedExternally = false;
+      return;
+    }
+    try {
+      final newStream = await navigator.mediaDevices.getUserMedia({
+        'audio': false,
+        'video': {'facingMode': 'user', 'width': 640, 'height': 480},
+      });
+      final newTrack = newStream.getVideoTracks().first;
+
+      final oldTrack = _currentCameraVideoTrack();
+      if (oldTrack != null) {
+        await localStream!.removeTrack(oldTrack);
+      }
+      await localStream!.addTrack(newTrack);
+
+      final sender = await _findVideoSender();
+      await sender?.replaceTrack(newTrack);
+
+      _cameraPausedExternally = false;
+      debugPrint('[WebRTC] camera resumed after external capture');
+    } catch (e) {
+      debugPrint('[WebRTC] resumeCameraAfterExternalUse failed: $e');
+    }
+  }
+
   Future<void> startScreenShare() async {
     if (_mediaPc == null) return;
     if (_screenShareStream != null) return;
@@ -318,6 +371,7 @@ class VideoCallService {
     _dataPc = null;
     _dataChannel = null;
     localStream = null;
+    _cameraPausedExternally = false;
   }
 
   static List<Map<String, dynamic>> _buildIceServerList(List<dynamic> raw) {

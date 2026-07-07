@@ -4,6 +4,7 @@ import 'package:demo_p/features/auth/view/recaptcha_page.dart';
 import 'package:demo_p/features/game/view/game_screen.dart';
 import 'package:demo_p/features/video_call/view/therapist_mobile_home_screen.dart';
 import 'package:demo_p/features/video_call/view/video_call_wrapper.dart';
+import 'package:demo_p/features/widgets/custom_bottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -47,7 +48,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (!mounted) return;
 
     if (success) {
-      _goToNextScreen();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _goToNextScreen();
+      });
       return;
     }
 
@@ -85,7 +89,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (!mounted) return;
 
     if (success) {
-      _goToNextScreen();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _goToNextScreen();
+      });
       return;
     }
 
@@ -99,7 +106,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final session = ref.read(authProvider).session;
     final nextScreen = (session?.isTherapist ?? false)
         ? const TherapistMobileHomeScreen()
-        : const VideoCallWrapper(child: GameScreen());
+        : const VideoCallWrapper(child: CustomBottomNav());
 
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => nextScreen),

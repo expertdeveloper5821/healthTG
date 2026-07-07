@@ -86,10 +86,10 @@ class _GameSafetyMonitorState extends State<GameSafetyMonitor> {
         return Stack(
           children: [
             child!,
-            GameplayWarningToast(
-              message: _warningMessage,
-              visible: _showWarning,
-            ),
+            // GameplayWarningToast(
+            //   message: _warningMessage,
+            //   visible: _showWarning,
+            // ),
           ],
         );
       },

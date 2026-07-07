@@ -13,11 +13,14 @@ class MicrophoneService {
   StreamSubscription<NoiseReading>? _subscription;
   final StreamController<double> _controller =
       StreamController<double>.broadcast();
+  final StreamController<Object> _errorController =
+      StreamController<Object>.broadcast();
 
   double _ema = _initialEma;
   bool _disposed = false;
 
   Stream<double> get smoothedDbStream => _controller.stream;
+  Stream<Object> get errorStream => _errorController.stream;
 
   Future<PermissionStatus> requestPermission() async {
     final current = await Permission.microphone.status;
@@ -29,11 +32,16 @@ class MicrophoneService {
 
   Future<void> start() async {
     if (_disposed) return;
+    stop();
     _ema = _initialEma;
     _noiseMeter = NoiseMeter();
     _subscription = _noiseMeter!.noise.listen(
       _onReading,
-      onError: (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        if (!_disposed && !_errorController.isClosed) {
+          _errorController.add(error);
+        }
+      },
       cancelOnError: false,
     );
   }
@@ -62,5 +70,6 @@ class MicrophoneService {
     _disposed = true;
     stop();
     if (!_controller.isClosed) _controller.close();
+    if (!_errorController.isClosed) _errorController.close();
   }
 }

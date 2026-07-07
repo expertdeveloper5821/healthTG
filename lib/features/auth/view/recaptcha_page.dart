@@ -38,6 +38,12 @@ class _RecaptchaPageState extends State<RecaptchaPage> {
           onPageFinished: (_) {
             if (mounted) setState(() => _isLoading = false);
           },
+          onWebResourceError: (WebResourceError error) {
+            // Only hide the spinner on main-frame errors; sub-resource failures
+            // (fonts, analytics scripts, etc.) should not affect the spinner.
+            if (error.isForMainFrame == false) return;
+            if (mounted) setState(() => _isLoading = false);
+          },
         ),
       )
       ..loadHtmlString(_captchaHtml, baseUrl: AppConfig.recaptchaOrigin);
